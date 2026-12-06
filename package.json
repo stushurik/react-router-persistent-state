@@ -3,10 +3,11 @@
   "version": "0.0.1",
   "description": "hook that have useState-like semantic but allows to persist state in react-router's useSearchParams, based on @sasha.p/use-persistent-state",
   "main": "dist/react-router-persistent-state.umd.js",
-  "module": "react-router-persistent-state.es.js",
-  "types": "dist/index.ts",
+  "module": "dist/react-router-persistent-state.es.js",
+  "types": "dist/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/react-router-persistent-state.es.js",
       "require": "./dist/react-router-persistent-state.umd.js"
     }
@@ -77,5 +78,6 @@
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
     "typecheck": "tsc --noEmit"
-  }
+  },
+  "sideEffects": false
 }
