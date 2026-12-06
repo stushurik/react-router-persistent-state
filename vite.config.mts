@@ -4,7 +4,13 @@ import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
 
 export default defineConfig({
-  plugins: [react(), dts({ insertTypesEntry: true })],
+  plugins: [
+    react(),
+    dts({
+      insertTypesEntry: true,
+      exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
+    }),
+  ],
   build: {
     outDir: 'dist',
     lib: {
