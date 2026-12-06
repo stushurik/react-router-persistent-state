@@ -1,6 +1,6 @@
 {
   "name": "@sasha.p/react-router-persistent-state",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "hook that have useState-like semantic but allows to persist state in react-router's useSearchParams, based on @sasha.p/use-persistent-state",
   "main": "dist/react-router-persistent-state.umd.js",
   "module": "dist/react-router-persistent-state.es.js",
@@ -13,7 +13,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "repository": {
     "type": "git",
