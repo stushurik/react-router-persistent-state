@@ -3,7 +3,12 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
 
-import pkg from './package.json' with { type: 'json' };
+import { readFileSync } from 'node:fs';
+
+// read with fs: Prettier 2 can't parse JSON import attributes (`with {...}`)
+const pkg = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+);
 
 // Dependencies and peer dependencies are resolved from the app's
 // node_modules, not bundled: the app must share one copy of React, React
@@ -17,7 +22,13 @@ const isExternal = (id: string) =>
   externalPackages.some((name) => id === name || id.startsWith(`${name}/`));
 
 export default defineConfig({
-  plugins: [react(), dts({ insertTypesEntry: true })],
+  plugins: [
+    react(),
+    dts({
+      insertTypesEntry: true,
+      exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
+    }),
+  ],
   build: {
     outDir: 'dist',
     lib: {
@@ -33,7 +44,6 @@ export default defineConfig({
           'react-dom': 'ReactDOM',
           'react-router-dom': 'ReactRouterDOM',
           '@sasha.p/use-persistent-state': 'UsePersistentState',
-          'lodash.pickby': 'pickBy',
         },
       },
     },
