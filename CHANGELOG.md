@@ -3,6 +3,32 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-18
+
+Requires `@sasha.p/use-persistent-state` 2.0.0 or newer.
+
+### Upgrading from 0.1.0
+
+1. Update both packages: `npm i @sasha.p/react-router-persistent-state@^1.0.0 @sasha.p/use-persistent-state@^2.0.0`.
+2. Remove `emptyValues` from `useSearchParamsState` options and from `getPersistedValues` calls.
+3. Check code that relied on `?query=` reading as `null`: it now reads as `''`, as with `emptyValues: 'preserve'` before.
+
+### Added
+
+- The state follows the URL: browser back/forward, `<Link>` and `navigate()` update it. Before, the URL was read on mount only ([#8](https://github.com/stushurik/react-router-persistent-state/pull/8)).
+- `omitDefaults` option: fields equal to their default are removed from the URL instead of being written (no `?page=1`). Off by default ([#9](https://github.com/stushurik/react-router-persistent-state/pull/9)).
+
+### Changed
+
+- **BREAKING:** the peer dependency on `@sasha.p/use-persistent-state` is now `^2.0.0` ([#8](https://github.com/stushurik/react-router-persistent-state/pull/8)).
+- **BREAKING:** `''` is always a value, as in core 2.0: it's kept in the URL (`?query=`) and read back as `''`. Only a missing param gives the default or `null` ([#8](https://github.com/stushurik/react-router-persistent-state/pull/8)).
+- `SearchParamsStateOptions` is now `NavigateOptions & WriteOptions`.
+- The ES bundle shrank from 1.1 kB to 0.8 kB.
+
+### Removed
+
+- **BREAKING:** the `emptyValues` option of `useSearchParamsState` and the options argument of `getPersistedValues`. The core no longer has the `'legacy'` mode, so there's nothing to choose ([#8](https://github.com/stushurik/react-router-persistent-state/pull/8)).
+
 ## [0.1.0] - 2026-12-06
 
 Requires `@sasha.p/use-persistent-state` 1.1.0 or newer.
@@ -34,5 +60,6 @@ Requires `@sasha.p/use-persistent-state` 1.1.0 or newer.
 
 Initial release.
 
+[1.0.0]: https://github.com/stushurik/react-router-persistent-state/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/stushurik/react-router-persistent-state/compare/ac156f9...v0.1.0
 [0.0.1]: https://github.com/stushurik/react-router-persistent-state/tree/ac156f9
