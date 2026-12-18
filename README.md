@@ -106,6 +106,36 @@ const [state, setState] = useSearchParamsState(schema, {
 
 ---
 
+## `batch(fn)`
+
+Updates several `useSearchParamsState` hooks in one navigation:
+
+```ts
+import { batch } from '@sasha.p/react-router-persistent-state';
+
+const [pagination, setPagination] = useSearchParamsState(paginationSchema);
+const [filters, setFilters] = useSearchParamsState(filtersSchema);
+
+const search = (query: string) =>
+  batch(() => {
+    setPagination({ page: 1 });
+    setFilters({ query });
+  });
+```
+
+Without `batch`, each update is a separate navigation. React Router's `setSearchParams` starts from the params of the component's last render, so when two hooks update in one event, the second navigation drops the first one's params: the URL above would get `query` but lose `page`. Use `batch` whenever one event updates more than one hook. Several updates of the same hook don't need it.
+
+Inside `batch`:
+
+- the updates are applied in one navigation per router, right after `fn` returns, so the URL is up to date when `batch` returns and only one history entry is added;
+- later updates win, and so do the navigate options (`replace`, `state`) of the last updated hook;
+- nested `batch` calls are applied with the outermost one;
+- if `fn` throws, the updates made before the throw are still written, since the state already has them.
+
+Only updates made synchronously inside `fn` are batched: after an `await`, they're applied one by one again. `batch` returns what `fn` returns.
+
+---
+
 ## `getPersistedValues(schema)`
 
 Reads the schema's values from the current URL outside React, e.g. in an event handler or a test. It reads `document.location`, so it sees the browser's URL, not the location of a `MemoryRouter`. On the server it returns the defaults.

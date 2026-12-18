@@ -6,9 +6,82 @@ import {
   getValues,
   WriteOptions,
 } from '@sasha.p/use-persistent-state';
-import { NavigateOptions, useSearchParams } from 'react-router-dom';
+import {
+  Location,
+  NavigateOptions,
+  SetURLSearchParams,
+  useLocation,
+  useSearchParams,
+} from 'react-router-dom';
 
 export type SearchParamsStateOptions = NavigateOptions & WriteOptions;
+
+type Params = Record<string, string | undefined>;
+
+interface PendingWrite {
+  data: Params;
+  options: NavigateOptions;
+  setSearchParams: SetURLSearchParams;
+}
+
+const write = (
+  setSearchParams: SetURLSearchParams,
+  data: Params,
+  options: NavigateOptions,
+) => {
+  // the functional update merges into the router's current params, so params
+  // changed elsewhere since this render are kept
+  setSearchParams((current) => {
+    const next: Params = { ...Object.fromEntries(current), ...data };
+
+    // drop missing values; '' is a value and stays in the URL
+    return Object.fromEntries(
+      Object.entries(next).filter(
+        (entry): entry is [string, string] => entry[1] !== undefined,
+      ),
+    );
+  }, options);
+};
+
+// Writes collected inside `batch()`, per location. Every component of a
+// router renders with the same `location` object, so the hooks of one router
+// share an entry, and hooks of different routers don't.
+let pendingWrites: Map<Location, PendingWrite> | null = null;
+
+/**
+ * Runs `fn` and applies the `useSearchParamsState` updates made inside it in
+ * one navigation per router, right after `fn` returns:
+ *
+ * ```ts
+ * batch(() => {
+ *   setPagination({ page: 1 });
+ *   setFilters({ query: 'shoes' });
+ * });
+ * ```
+ *
+ * Without it, each update is a separate navigation that starts from the
+ * params of its own render, so when several hooks update in one event, the
+ * last navigation drops the others' params. Later updates and navigate
+ * options win over earlier ones. Only updates made synchronously inside `fn`
+ * are batched: after an `await`, they're applied one by one again. Returns
+ * what `fn` returns.
+ */
+export function batch<R>(fn: () => R): R {
+  if (pendingWrites) return fn();
+
+  const writes = new Map<Location, PendingWrite>();
+  pendingWrites = writes;
+
+  try {
+    return fn();
+  } finally {
+    // also after a throw: the state was already updated, so the URL follows it
+    pendingWrites = null;
+    writes.forEach(({ setSearchParams, data, options }) =>
+      write(setSearchParams, data, options),
+    );
+  }
+}
 
 /**
  * `useSearchParamsState` from @sasha.p/use-persistent-state, built on React
@@ -33,23 +106,28 @@ export function useSearchParamsState<
   const { omitDefaults, ...navigateOptions } = options ?? {};
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // usePersistentState always calls the latest `save`, so it doesn't need to
-  // be stable. The functional update merges into the router's current params,
-  // so params changed elsewhere since this render are kept.
-  const save = (data: Record<keyof T, string | undefined>) => {
-    setSearchParams((current) => {
-      const next: Record<string, string | undefined> = {
-        ...Object.fromEntries(current),
-        ...data,
-      };
+  const location = useLocation();
 
-      // drop missing values; '' is a value and stays in the URL
-      return Object.fromEntries(
-        Object.entries(next).filter(
-          (entry): entry is [string, string] => entry[1] !== undefined,
-        ),
-      );
-    }, navigateOptions);
+  // usePersistentState always calls the latest `save`, so it doesn't need to
+  // be stable
+  const save = (data: Record<keyof T, string | undefined>) => {
+    if (!pendingWrites) {
+      write(setSearchParams, data, navigateOptions);
+      return;
+    }
+
+    const pending = pendingWrites.get(location);
+
+    if (pending) {
+      Object.assign(pending.data, data);
+      Object.assign(pending.options, navigateOptions);
+    } else {
+      pendingWrites.set(location, {
+        data: { ...data },
+        options: { ...navigateOptions },
+        setSearchParams,
+      });
+    }
   };
 
   return usePersistentState(
