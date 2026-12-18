@@ -2,6 +2,8 @@ import { $Number, $String } from '@sasha.p/use-persistent-state';
 import { act, renderHook } from '@testing-library/react';
 import { ReactNode } from 'react';
 import {
+  createMemoryRouter,
+  HashRouter,
   MemoryRouter,
   useLocation,
   useNavigate,
@@ -226,5 +228,57 @@ describe('getPersistedValues', () => {
     window.history.replaceState(null, '', '/list?page=4&query=shoes');
 
     expect(getPersistedValues(schema)).toEqual({ page: 4, query: 'shoes' });
+  });
+
+  it('should read a given search string, with or without "?"', () => {
+    window.history.replaceState(null, '', '/list?page=4');
+
+    expect(getPersistedValues(schema, '?page=2&query=hats')).toEqual({
+      page: 2,
+      query: 'hats',
+    });
+    expect(getPersistedValues(schema, 'page=3')).toEqual({
+      page: 3,
+      query: null,
+    });
+    expect(getPersistedValues(schema, '')).toEqual({ page: 1, query: null });
+  });
+
+  it("should read a router's location", () => {
+    const router = createMemoryRouter([{ path: '/list', element: null }], {
+      initialEntries: ['/list?page=5&query=hats'],
+    });
+
+    expect(getPersistedValues(schema, router.state.location)).toEqual({
+      page: 5,
+      query: 'hats',
+    });
+  });
+
+  it("should read HashRouter's query from the hash", () => {
+    window.history.replaceState(null, '', '/#/list?page=6&query=hats');
+
+    const { result } = renderHook(
+      () => ({
+        hook: useSearchParamsState(schema),
+        location: useLocation(),
+      }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <HashRouter>{children}</HashRouter>
+        ),
+      },
+    );
+    const fromHash = window.location.hash.split('?')[1] ?? '';
+
+    expect(result.current.hook[0]).toEqual({ page: 6, query: 'hats' });
+    // the browser's query string is empty: only the hash has the params
+    expect(getPersistedValues(schema)).toEqual({ page: 1, query: null });
+    expect(getPersistedValues(schema, fromHash)).toEqual(
+      result.current.hook[0],
+    );
+    expect(getPersistedValues(schema, result.current.location)).toEqual(
+      result.current.hook[0],
+    );
   });
 });
