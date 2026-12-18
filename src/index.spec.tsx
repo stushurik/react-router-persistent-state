@@ -132,6 +132,48 @@ describe('useSearchParamsState', () => {
     });
   });
 
+  describe('omitDefaults', () => {
+    it('should write default values by default', () => {
+      const { result } = renderWithRouter('/list?page=2');
+
+      act(() => {
+        result.current.hook[1]({ page: 1 });
+      });
+
+      expect(search(result).get('page')).toBe('1');
+    });
+
+    it('should remove default values from the URL', () => {
+      const { result } = renderWithRouter('/list?page=2&other=x', {
+        omitDefaults: true,
+      });
+
+      act(() => {
+        result.current.hook[1]({ page: 1, query: 'hats' });
+      });
+
+      expect(Object.fromEntries(search(result))).toEqual({
+        other: 'x',
+        query: 'hats',
+      });
+      expect(result.current.hook[0]).toEqual({ page: 1, query: 'hats' });
+    });
+
+    it('should still pass NavigateOptions to the router', () => {
+      const { result } = renderWithRouter('/list', {
+        omitDefaults: true,
+        state: { from: 'test' },
+      });
+
+      act(() => {
+        result.current.hook[1]({ page: 2 });
+      });
+
+      expect(search(result).get('page')).toBe('2');
+      expect(result.current.location.state).toEqual({ from: 'test' });
+    });
+  });
+
   describe('navigation', () => {
     it('should follow navigate() to new query params', () => {
       const { result } = renderWithRouter('/list?page=2');
