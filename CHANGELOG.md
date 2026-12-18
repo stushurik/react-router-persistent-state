@@ -5,15 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [1.1.0] - 2026-12-18
 
-No breaking changes: without `batch`, updates work as in 1.0.0.
+No breaking changes: without `batch`, updates work as in 1.0.0, and `getPersistedValues` without `source` reads the browser's URL as before.
 
 ### Added
 
 - `batch(fn)`: the `useSearchParamsState` updates made inside `fn` are applied in one navigation per router, right after `fn` returns ([#11](https://github.com/stushurik/react-router-persistent-state/pull/11)).
+- `getPersistedValues(schema, source?)`: an optional search string or location (such as `router.state.location`) to read from. Use it with `HashRouter`, `MemoryRouter` and memory data routers, whose query isn't in `document.location.search` ([#13](https://github.com/stushurik/react-router-persistent-state/pull/13)).
+- `SearchSource` type ([#13](https://github.com/stushurik/react-router-persistent-state/pull/13)).
 
 ### Fixed
 
 - When several hooks were updated in one event, only the last update reached the URL, and the other hooks' state no longer matched it. React Router's `setSearchParams` starts from the params of the component's last render, so each navigation dropped the previous one's params. Wrap such updates in `batch` ([#11](https://github.com/stushurik/react-router-persistent-state/pull/11)).
+- `getPersistedValues` returned the defaults with `HashRouter`, because the query is in the hash. Pass the hash's query or the router's location as `source` ([#13](https://github.com/stushurik/react-router-persistent-state/pull/13)).
 
 ## [1.0.0] - 2026-12-18
 
