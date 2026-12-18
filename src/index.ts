@@ -1,23 +1,21 @@
 import {
   DataType,
-  EmptyValuesOption,
   SchemaFromData,
   InferFromSchema,
   usePersistentState,
   getValues,
 } from '@sasha.p/use-persistent-state';
-import { useCallback, useRef } from 'react';
 import { NavigateOptions, useSearchParams } from 'react-router-dom';
 
-export type SearchParamsStateOptions = NavigateOptions & EmptyValuesOption;
+export type SearchParamsStateOptions = NavigateOptions;
 
 /**
  * `useSearchParamsState` from @sasha.p/use-persistent-state, built on React
  * Router's `useSearchParams`: every schema field is one query param, and
- * updates go through the router's navigation.
+ * updates go through the router's navigation. The state follows the URL when
+ * it changes elsewhere (back/forward, `<Link>`, `navigate()`).
  *
- * `options` are React Router's `NavigateOptions` (`replace`, `state`, ...)
- * plus `emptyValues` (see @sasha.p/use-persistent-state).
+ * `options` are React Router's `NavigateOptions` (`replace`, `state`, ...).
  */
 export function useSearchParamsState<T extends object>(
   schema: SchemaFromData<T>,
@@ -30,43 +28,31 @@ export function useSearchParamsState<
   schema: S & { [K in keyof T]: DataType<T[K], unknown> },
   options?: SearchParamsStateOptions,
 ): ReturnType<typeof usePersistentState> {
-  const { emptyValues, ...navigateOptions } = options ?? {};
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // `save` must stay stable: usePersistentState keeps the `save` it got when
-  // the schema keys last changed. The latest router setter and options are
-  // read from a ref instead.
-  const latestRef = useRef({ setSearchParams, navigateOptions, emptyValues });
-  latestRef.current = { setSearchParams, navigateOptions, emptyValues };
-
-  const save = useCallback((data: Record<keyof T, string | undefined>) => {
-    const { setSearchParams, navigateOptions, emptyValues } = latestRef.current;
-
+  // usePersistentState always calls the latest `save`, so it doesn't need to
+  // be stable. The functional update merges into the router's current params,
+  // so params changed elsewhere since this render are kept.
+  const save = (data: Record<keyof T, string | undefined>) => {
     setSearchParams((current) => {
       const next: Record<string, string | undefined> = {
         ...Object.fromEntries(current),
         ...data,
       };
 
-      // drop missing values; '' is a value only in the 'preserve' mode
+      // drop missing values; '' is a value and stays in the URL
       return Object.fromEntries(
         Object.entries(next).filter(
-          (entry): entry is [string, string] =>
-            entry[1] !== undefined &&
-            (emptyValues === 'preserve' || entry[1] !== ''),
+          (entry): entry is [string, string] => entry[1] !== undefined,
         ),
       );
-    }, navigateOptions);
-  }, []);
+    }, options);
+  };
 
-  return usePersistentState(
-    schema,
-    {
-      get: searchParams.get.bind(searchParams),
-      save,
-    },
-    { emptyValues },
-  );
+  return usePersistentState(schema, {
+    get: searchParams.get.bind(searchParams),
+    save,
+  });
 }
 
 /**
@@ -75,22 +61,16 @@ export function useSearchParamsState<
  */
 export function getPersistedValues<T extends object>(
   schema: SchemaFromData<T>,
-  options?: EmptyValuesOption,
 ): T;
 export function getPersistedValues<
   S extends Record<string, DataType<any>>,
   T extends InferFromSchema<S> = InferFromSchema<S>,
->(
-  schema: S & { [K in keyof T]: DataType<T[K]> },
-  options?: EmptyValuesOption,
-): T {
+>(schema: S & { [K in keyof T]: DataType<T[K]> }): T {
   const aUrlSearchParams = new URLSearchParams(
     typeof document === 'undefined' ? '' : document.location.search,
   );
 
-  return getValues<T>(
-    schema,
-    { get: (key) => aUrlSearchParams.get(key as string) },
-    options,
-  );
+  return getValues<T>(schema, {
+    get: (key) => aUrlSearchParams.get(key as string),
+  });
 }
