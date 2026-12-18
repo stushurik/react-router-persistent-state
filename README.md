@@ -92,14 +92,17 @@ Each update navigates to the same path with new query params:
 
 ### Options
 
-`options` are React Router's `NavigateOptions` (the options of `navigate()`):
+`options` are React Router's `NavigateOptions` (the options of `navigate()`) plus `omitDefaults`:
 
 ```ts
 const [state, setState] = useSearchParamsState(schema, {
   replace: true, // replace the history entry instead of pushing a new one
   state: { from: 'filters' }, // location.state for the navigation
+  omitDefaults: true, // no ?page=1 in the URL
 });
 ```
+
+`omitDefaults: true` leaves out fields that equal their default: `setState({ page: 1 })` removes `page` from the URL instead of writing `?page=1`. Reading a missing param gives the default, so the state is the same. Fields without a default are always written. It's off by default; see [Leaving defaults out of the storage](https://github.com/stushurik/use-persistent-state#leaving-defaults-out-of-the-storage) in the core README.
 
 ---
 
