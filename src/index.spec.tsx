@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import {
   MemoryRouter,
   useLocation,
+  useNavigate,
   useNavigationType,
   useSearchParams,
 } from 'react-router-dom';
@@ -28,6 +29,7 @@ const renderWithRouter = (url: string, options?: SearchParamsStateOptions) => {
     () => ({
       hook: useSearchParamsState(schema, options),
       location: useLocation(),
+      navigate: useNavigate(),
       navigationType: useNavigationType(),
       searchParams: useSearchParams(),
     }),
@@ -111,38 +113,64 @@ describe('useSearchParamsState', () => {
     });
   });
 
-  describe('emptyValues', () => {
-    it("should drop '' from the URL in the legacy mode", () => {
+  describe('empty values', () => {
+    it("should keep '' in the URL", () => {
       const { result } = renderWithRouter('/list?query=hats');
 
       act(() => {
         result.current.hook[1]((prev) => ({ ...prev, query: '' }));
       });
 
-      expect(search(result).has('query')).toBe(false);
+      expect(search(result).get('query')).toBe('');
       expect(result.current.hook[0].query).toBe('');
     });
 
-    it("should keep '' in the URL in the 'preserve' mode", () => {
-      const { result } = renderWithRouter('/list?query=hats', {
-        emptyValues: 'preserve',
-      });
+    it("should read '' as a value", () => {
+      const { result } = renderWithRouter('/list?query=');
+
+      expect(result.current.hook[0].query).toBe('');
+    });
+  });
+
+  describe('navigation', () => {
+    it('should follow navigate() to new query params', () => {
+      const { result } = renderWithRouter('/list?page=2');
 
       act(() => {
-        result.current.hook[1]((prev) => ({ ...prev, query: '' }));
+        result.current.navigate('/list?page=5&query=hats');
       });
 
-      expect(search(result).get('query')).toBe('');
+      expect(result.current.hook[0]).toEqual({ page: 5, query: 'hats' });
     });
 
-    it("should read '' as a value in the 'preserve' mode", () => {
-      const legacy = renderWithRouter('/list?query=');
-      const preserve = renderWithRouter('/list?query=', {
-        emptyValues: 'preserve',
+    it('should follow back and forward', () => {
+      const { result } = renderWithRouter('/list?page=1');
+
+      act(() => {
+        result.current.hook[1]({ page: 2 });
+      });
+      act(() => {
+        result.current.navigate(-1);
       });
 
-      expect(legacy.result.current.hook[0].query).toBeNull();
-      expect(preserve.result.current.hook[0].query).toBe('');
+      expect(search(result).get('page')).toBe('1');
+      expect(result.current.hook[0]).toEqual({ page: 1, query: null });
+
+      act(() => {
+        result.current.navigate(1);
+      });
+
+      expect(result.current.hook[0]).toEqual({ page: 2, query: null });
+    });
+
+    it('should reset to defaults when the params are removed', () => {
+      const { result } = renderWithRouter('/list?page=3&query=hats');
+
+      act(() => {
+        result.current.navigate('/list');
+      });
+
+      expect(result.current.hook[0]).toEqual({ page: 1, query: null });
     });
   });
 });
@@ -156,15 +184,5 @@ describe('getPersistedValues', () => {
     window.history.replaceState(null, '', '/list?page=4&query=shoes');
 
     expect(getPersistedValues(schema)).toEqual({ page: 4, query: 'shoes' });
-  });
-
-  it("should accept emptyValues: 'preserve'", () => {
-    window.history.replaceState(null, '', '/list?query=');
-
-    expect(getPersistedValues(schema)).toEqual({ page: 1, query: null });
-    expect(getPersistedValues(schema, { emptyValues: 'preserve' })).toEqual({
-      page: 1,
-      query: '',
-    });
   });
 });

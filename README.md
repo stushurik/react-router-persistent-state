@@ -5,7 +5,8 @@ A `useState`-like hook that keeps state in the URL query string through **React 
 - 🔒 **Type-safe**: the state type is inferred from the schema
 - 🧭 **Goes through the router**: updates use React Router's navigation (`replace`, `state`, ...) instead of writing to `window.history`
 - 🧩 **One query param per field**, with defaults and `null` for missing values
-- 📦 Tiny: about 1 kB, no runtime dependencies
+- 🔁 **Follows the URL**: back/forward, `<Link>` and `navigate()` update the state
+- 📦 Tiny: under 1 kB, no runtime dependencies
 
 ---
 
@@ -19,7 +20,7 @@ Peer dependencies:
 
 | Package                         | Version              |
 | ------------------------------- | -------------------- |
-| `@sasha.p/use-persistent-state` | `^1.1.0`             |
+| `@sasha.p/use-persistent-state` | `^2.0.0`             |
 | `react-router-dom`              | `^6.0.0 \|\| ^7.0.0` |
 | `react`, `react-dom`            | `>=18.2.0`           |
 
@@ -87,25 +88,22 @@ Each update navigates to the same path with new query params:
 
 - Query params that aren't in the schema are kept.
 - Fields that are `null` are removed from the URL.
-- Empty values (`''`) are removed too, unless you use `emptyValues: 'preserve'`.
+- Empty values (`''`) stay in the URL as `?query=` and read back as `''`.
 
 ### Options
 
-`options` are React Router's `NavigateOptions` (the options of `navigate()`) plus `emptyValues`:
+`options` are React Router's `NavigateOptions` (the options of `navigate()`):
 
 ```ts
 const [state, setState] = useSearchParamsState(schema, {
   replace: true, // replace the history entry instead of pushing a new one
   state: { from: 'filters' }, // location.state for the navigation
-  emptyValues: 'preserve',
 });
 ```
 
-`emptyValues: 'legacy' | 'preserve'` controls whether empty values are kept: with `'preserve'`, `?query=` reads as `''` and `''` is written to the URL, while a missing param gives the default (or `null`). The default, `'legacy'`, treats `''` as missing; it's deprecated and logs a one-time warning in development. See [Empty values](https://github.com/stushurik/use-persistent-state#empty-values) in the core README.
-
 ---
 
-## `getPersistedValues(schema, options?)`
+## `getPersistedValues(schema)`
 
 Reads the schema's values from the current URL outside React, e.g. in an event handler or a test. It reads `document.location`, so it sees the browser's URL, not the location of a `MemoryRouter`. On the server it returns the defaults.
 
@@ -113,7 +111,6 @@ Reads the schema's values from the current URL outside React, e.g. in an event h
 import { getPersistedValues } from '@sasha.p/react-router-persistent-state';
 
 const { page, query } = getPersistedValues(schema);
-const values = getPersistedValues(schema, { emptyValues: 'preserve' });
 ```
 
 ---
@@ -127,9 +124,3 @@ const values = getPersistedValues(schema, { emptyValues: 'preserve' });
 | Location source    | the router (works with `MemoryRouter`)   | `window.location`                                           |
 
 Use this package in apps built on React Router, so URL changes go through the router and its loaders, blockers and `useLocation` stay in sync.
-
----
-
-## Limitations
-
-- **The state is read from the URL on mount only.** Navigating elsewhere (browser back/forward, `<Link>`, `navigate()`) changes the URL, but not the hook's state. This comes from the core and is planned to be fixed in its next major version ([use-persistent-state#6](https://github.com/stushurik/use-persistent-state/issues/6)).

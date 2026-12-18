@@ -36,14 +36,14 @@
   },
   "homepage": "https://github.com/stushurik/react-router-persistent-state#readme",
   "peerDependencies": {
-    "@sasha.p/use-persistent-state": "^1.1.0",
+    "@sasha.p/use-persistent-state": "^2.0.0",
     "react": ">=18.2.0",
     "react-dom": ">=18.2.0",
     "react-router-dom": "^6.0.0 || ^7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@sasha.p/use-persistent-state": "^1.1.0",
+    "@sasha.p/use-persistent-state": "^2.0.0",
     "@testing-library/react": "^16.3.0",
     "@types/jest": "^30.0.0",
     "@types/node": "20.19.0",
