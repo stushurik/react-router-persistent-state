@@ -136,14 +136,28 @@ Only updates made synchronously inside `fn` are batched: after an `await`, they'
 
 ---
 
-## `getPersistedValues(schema)`
+## `getPersistedValues(schema, source?)`
 
-Reads the schema's values from the current URL outside React, e.g. in an event handler or a test. It reads `document.location`, so it sees the browser's URL, not the location of a `MemoryRouter`. On the server it returns the defaults.
+Reads the schema's values outside React, e.g. in an event handler, a loader or a test.
 
 ```ts
 import { getPersistedValues } from '@sasha.p/react-router-persistent-state';
 
 const { page, query } = getPersistedValues(schema);
+```
+
+Without `source`, it reads the browser's query string (`document.location.search`). On the server it returns the defaults. That's right for `BrowserRouter` and `createBrowserRouter`. With other routers the query isn't in `document.location.search`, so pass `source`: a search string (with or without `?`) or any object with a `search` field, such as a React Router location.
+
+```ts
+// a data router: createHashRouter, createMemoryRouter, ...
+getPersistedValues(schema, router.state.location);
+
+// a location from the router, e.g. in a component or a loader
+getPersistedValues(schema, location);
+getPersistedValues(schema, '?page=2');
+
+// <HashRouter> (/#/list?page=2): the query is in the hash
+getPersistedValues(schema, window.location.hash.split('?')[1] ?? '');
 ```
 
 ---

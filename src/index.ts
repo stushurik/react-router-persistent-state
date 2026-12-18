@@ -141,19 +141,38 @@ export function useSearchParamsState<
 }
 
 /**
- * Reads the schema's values from the current URL, outside React. Returns the
- * defaults on the server.
+ * Where `getPersistedValues` reads the query from: a search string (with or
+ * without the leading `?`), or any object with a `search` field, such as a
+ * React Router location (`router.state.location`, `useLocation()`).
+ */
+export type SearchSource = string | { search: string };
+
+const toSearch = (source: SearchSource | undefined) => {
+  if (typeof source === 'string') return source;
+  if (source) return source.search;
+
+  // the browser's URL; nothing on the server
+  return typeof document === 'undefined' ? '' : document.location.search;
+};
+
+/**
+ * Reads the schema's values outside React.
+ *
+ * By default it reads the browser's URL (`document.location.search`), and on
+ * the server it returns the defaults. Pass `source` when the router's location
+ * isn't the browser's query string: with `HashRouter` (the query is in the
+ * hash), `MemoryRouter`, or a data router (`router.state.location`).
  */
 export function getPersistedValues<T extends object>(
   schema: SchemaFromData<T>,
+  source?: SearchSource,
 ): T;
 export function getPersistedValues<
   S extends Record<string, DataType<any>>,
   T extends InferFromSchema<S> = InferFromSchema<S>,
->(schema: S & { [K in keyof T]: DataType<T[K]> }): T {
-  const aUrlSearchParams = new URLSearchParams(
-    typeof document === 'undefined' ? '' : document.location.search,
-  );
+>(schema: S & { [K in keyof T]: DataType<T[K]> }, source?: SearchSource): T {
+  // URLSearchParams drops a leading '?'
+  const aUrlSearchParams = new URLSearchParams(toSearch(source));
 
   return getValues<T>(schema, {
     get: (key) => aUrlSearchParams.get(key as string),
